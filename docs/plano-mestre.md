@@ -1,4 +1,4 @@
-# 🌌 COSMOS — Plano Mestre v2.2
+# 🌌 COSMOS — Plano Mestre v2.3
 
 > **κόσμος (kósmos):** *ordem, ornamento, mundo bem arranjado.* O oposto é **Χάος (Kháos)**.
 >
@@ -11,6 +11,7 @@
 | **v2** | 22/10/2026 | Desktop instalável (Tauri 2 + Rust, **não PWA**), sem mobile, **COSMOS Memory**, **`cosmosd`**, integrações com agentes (MCP + Skills + hooks + API), **Local Mirror**, segurança, concorrência, novo monorepo e novo roadmap |
 | **v2.1** | 23/10/2026 | Seis decisões complementares deixam de ser perguntas e viram arquitetura: **manifesto `.cosmos/project.json` opcional (desligado)** · **vault em `Documentos/COSMOS/`** · **Hermes = Hermes Agent da Nous Research** · **licença MIT** · **conflitos do Local Mirror → `*.cosmos-novo.md`** · **resumo de sessão = agente + regras, IA local opcional** |
 | **v2.2** | 23/10/2026 | Auditoria integral da v2.1 e consolidação das conversas: corrigidos **consentimento do Local Mirror**, **política imutável de preservação de arquivos externos**, **diferença entre turno e sessão** dos harnesses, **captura do primeiro pedido**, **limites de autoridade das integrações**, **recuperabilidade de dados**, **versões Desktop/daemon** e **lacunas documentais e testes D1–D6**. **Nenhum recurso original foi removido.** |
+| **v2.3** | 01/12/2026 | Plano alinhado ao código: ADRs 0001–0006 incorporados ao **roadmap §25**, que ganha **estado por fase** (§25.1); **F1 dividida em F1a (hooks) e F1b (MCP)** (ADR 0006); novas sugestões em §28.1. **Nenhum recurso removido.** |
 
 > [!NOTE]
 > Este documento **substitui o v1 como referência**, mas **preserva** todo o conceito, glossário, identidade visual e funcionalidades originais. Nada foi removido. Os itens marcados com 🆕 são novos desde a v2. Os marcados com 🔷 foram incluídos ou alterados na **v2.1**; os marcados com 🛠️ indicam correções de arquitetura e detalhamentos da **v2.2**.
@@ -22,6 +23,9 @@
 > - [ADR 0003](adr/0003-compact-mcp-surface.md): superfície MCP reduzida (§17.4) para economizar tokens.
 > - [ADR 0004](adr/0004-defer-katoptron.md): Kátoptron (§18) adiado para depois do MVP de memória, sem alterar suas regras.
 > - [ADR 0005](adr/0005-contracts-from-rust.md): contratos gerados a partir do Rust e versionados em `contracts/`.
+> - [ADR 0006](adr/0006-f1-hooks-first.md): **F1 em duas fatias**: F1a entrega o loop de memória só com hooks; F1b adiciona MCP e o resumo do agente.
+>
+> Desde a v2.3, o roadmap §25 já reflete esses ADRs.
 
 ---
 
@@ -1568,18 +1572,50 @@ cosmos/
 
 ## 25. Roadmap revisado
 
+> [!NOTE]
+> **v2.3:** ordem definida pelos ADRs [0001](adr/0001-memory-first.md) (memória primeiro), [0004](adr/0004-defer-katoptron.md) (Kátoptron na F2) e [0006](adr/0006-f1-hooks-first.md) (F1a hooks, F1b MCP). Nenhuma funcionalidade foi removida (R6): só a ordem mudou. A tabela original da v2.2 está preservada no fim desta seção.
+
 ```mermaid
 flowchart LR
-    F0["F0 Fundacao, contratos, spikes, curadoria"] --> F1["F1 Nucleo, editor, persistencia, cosmosd v0"]
-    F1 --> F2["F2 Agentes + Katoptron"]
-    F2 --> F3["F3 Firmamento + identidade"]
-    F3 --> F4["F4 Funcoes avancadas + Atlas + IA local"]
-    F4 --> F5["F5 Distribuicao, Web, landing, lancamento"]
+    F0["F0 Fundacao"] --> F1a["F1a Loop por hooks"]
+    F1a --> F1b["F1b MCP + resumo do agente"]
+    F1b --> F2["F2 Codex, Hermes, Katoptron"]
+    F2 --> F3["F3 Desktop v0"]
+    F3 --> F4["F4 Desktop v1 (PKM)"]
+    F4 --> F5["F5 Identidade + Web + lancamento"]
     F5 --> F6["F6 Expansao (sem mobile)"]
 ```
 
-> [!NOTE]
-> Memória e Mirror entram **cedo** (F1–F2), como você pediu. Para que a identidade visual não fique toda para depois, os **tokens Espectrais, a tipografia e os componentes base** são usados **desde a F1**. A F3 adiciona a camada "Awwwards".
+| Fase | Entregas | Critério de pronto |
+|---|---|---|
+| **F0 · Fundação** | Monorepo (pnpm, Turbo, Cargo) · CI em 3 SOs · ADRs · contratos v1 gerados do Rust · esqueletos de `cosmosd`, `cosmos` e Desktop · tokens Espectrais · kits dos spikes S2 e S4 | Workspace compila e testa nos 3 SOs; contratos exportados; payloads do S2 e saída do S4 registrados |
+| **F1a · Loop por hooks** | Blocos gerenciados (§14.3) · resolvedor de projeto (§15) · layout do projeto no vault · log de eventos com idempotência (§13.5) · projetor Markdown determinístico · Fio de Ariadne (§16.2) · `cosmos hook` com início sob demanda e spool · integração **Claude Code** · `cosmos doctor` básico | *"Abro o Claude Code num repositório, trabalho e fecho. No dia seguinte ele já sabe onde parou, sem eu colar nada."* Sem depender do resumo do agente |
+| **F1b · MCP** | Spike S5 · `cosmos mcp` com 6 ferramentas (ADR 0003) · `cosmos_close_session` + validação (§16.7.3) · Skill `cosmos-memory` | Resumo do agente melhora o Fio; caminho determinístico continua funcionando sozinho |
+| **F2 · Mais Argonautas** | Codex, depois Hermes Agent · consolidador completo · evidências · redator de segredos · perfis e escopos · **Kátoptron** (ADR 0004) | Fluxo Claude → Codex → Hermes → Claude (§26.1–26.11) |
+| **F3 · Desktop v0** | Spike S1 · bandeja · lista de Sistemas Estelares · página do projeto · Argonautas · configurações · autostart opcional | Instalar e usar no Windows; status do Daímōn visível |
+| **F4 · Desktop v1 (PKM)** | CodeMirror 6 · Universos · wikilinks/backlinks · Telescópio · Oráculo · importação Obsidian · `VaultFS` | Round-trip de cofre Obsidian sem perda |
+| **F5 · Identidade + Web + lançamento** | Firmamento, Big Bang, Atlas, Anámnēsis… · spike S3 · COSMOS Web · instaladores e updater · landing | Critérios originais da F3–F5 da v2.2 (tabela abaixo) |
+| **F6 · Expansão** | Igual à v2.2 | A definir. **Sem mobile** |
+
+### 25.1 Estado atual (01/12/2026)
+
+| Item | Estado | Onde |
+|---|---|---|
+| Monorepo, CI (Windows, macOS, Linux), binários do CLI no CI | ✅ | `.github/workflows/ci.yml` |
+| Contratos v1 (evento, resumo de sessão, manifesto) + tipos TS gerados | ✅ | `crates/cosmos-core`, `contracts/v1/`, `packages/schemas` |
+| Armazenamento: caminhos do SO, escrita atômica com revisão, SQLite v1 (WAL, FTS5, `mirror_enabled = 0`) | ✅ | `crates/cosmos-storage` |
+| IPC JSON-RPC versionado (UDS e named pipe) + `cosmosd` com lock, `hello`, `ping`, `shutdown` | ✅ | `crates/cosmos-ipc`, `services/cosmosd` |
+| CLI: `status`, `stop`, `paths`, `schema`, `spike capture-hook` | ✅ | `crates/cosmos-cli` |
+| Desktop: shell Tauri 2 mostrando o status do `cosmosd`, tokens Espectrais | ✅ | `apps/desktop`, `packages/ui` |
+| **S2** payloads reais dos hooks · **S4** arquivo bloqueado no Windows | ⏳ **na máquina do usuário** (bloqueia o adaptador da F1a) | `scripts/spikes/` |
+| F1a: blocos gerenciados (`cosmos-memory::blocks`) | ✅ | `crates/cosmos-memory` |
+| F1a: resolvedor (decisão por sinais, monorepo, Git, local inseguro) | ✅ regras · ⏳ consulta aos vínculos no banco | `crates/cosmos-memory` |
+| F1a: layout do vault, log de eventos, projetor, Fio de Ariadne, `cosmos hook`, `cosmos doctor` | ⏳ próximo | — |
+
+**Próximos passos, em ordem:** (1) rodar S2 e S4 e registrar os resultados em `tests/agents/payloads/`; (2) layout do projeto no vault + gravação de vínculos; (3) ingestão de eventos com idempotência e projeção de `sessions/` e `progress.md`; (4) Fio de Ariadne com orçamento; (5) `cosmos hook` para Claude Code com testes de replay.
+
+<details>
+<summary>Roadmap original da v2.2 (preservado como referência)</summary>
 
 | Fase | Entregas | Critério de pronto |
 |---|---|---|
@@ -1590,6 +1626,8 @@ flowchart LR
 | **F4 · Avançadas** | Anámnēsis · Antikythera · Céu do dia · 9 Musas · Mnēmosýnē · Buraco Negro · Oráculo aprimorado · **Atlas do Conhecimento** · IA local opcional · busca semântica híbrida · detector de memória desatualizada · reserva de tarefas · melhorias de consolidação | Cada recurso com E2E e documentação |
 | **F5 · Lançamento** | Instaladores Win (NSIS/MSI), macOS (DMG universal), Linux (deb/rpm/AppImage) · updater · gerenciamento do `cosmosd` na instalação e desinstalação · Web publicada · **ponte Web↔cosmosd** (opcional) · landing Astro (seção Argo) · Cosmos Publish · docs · testes multiplataforma · publicação open-source | Instalar, usar offline, atualizar e desinstalar nos 3 SOs; Web acessível; checklist §26.12 completo |
 | **F6 · Expansão** | Harmonia das Esferas (sync P2P entre dispositivos, Yjs) · MCP remoto com OAuth 2.1 · mais harnesses · Satélites (plugins) · backups versionados ("Arca") · Kátoptron bidirecional com conflitos · colaboração | A definir. **Sem mobile.** |
+
+</details>
 
 ---
 
@@ -1709,6 +1747,18 @@ pnpm --filter desktop tauri build             # build local
 7. **Modo "somente leitura" para agentes novos:** toda integração nasce com `read` e o usuário promove para `write` depois.
 8. **Arca (Fase 6):** backups versionados para outro disco ou pasta, com retenção configurável. Complementa o Kátoptron, que não é backup.
 9. Mantidas da v1: compatibilidade com Obsidian, Cosmos Publish, céu real, acessibilidade, *easter eggs* gregos e open-source.
+
+### 28.1 🆕 Sugestões da v2.3
+
+| # | Sugestão | Por quê | Fase |
+|---|---|---|---|
+| 1 | **Dogfooding:** o próprio repositório do COSMOS é o primeiro projeto da memória | Uso real diário desde a F1a; os bugs aparecem antes dos usuários | F1a |
+| 2 | **`cosmos context`**: imprime o Fio de Ariadne no stdout | Funciona em qualquer harness sem hooks nem MCP (nível ⚪), e serve de depuração | F1a |
+| 3 | **Fixtures de replay versionadas** (`tests/agents/payloads/<harness>/<versão>/`) rodando no CI | Quando um harness mudar o payload, o CI acusa antes do usuário | F1a |
+| 4 | **`cosmos doctor` cedo** (antes da F2, onde estava) | Diagnostica daemon, caminhos, permissões e integração; reduz suporte | F1a |
+| 5 | **Snapshot tests (`insta`) do projetor Markdown** | O formato dos `.md` é contrato com o usuário (R5); mudança acidental vira diff revisável | F1a |
+| 6 | **Contagem de tokens real no benchmark**, estimativa (≈ 4 caracteres/token) no caminho quente | `tiktoken-rs` pesa no binário do CLI; o orçamento tolera erro pequeno | F1b |
+| 7 | **Detector de memória desatualizada simples**: avisar no Fio quando um arquivo citado como evidência mudou depois da evidência | Reforça "o código é a verdade" (§16.6) sem IA | F2 |
 
 ---
 

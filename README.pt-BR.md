@@ -20,8 +20,8 @@ Tudo fica em Markdown legível em `Documentos/COSMOS/`. Nenhuma conta ou serviç
 
 ## Estado
 
-**Fase 0: fundação.** Ainda não há nada utilizável. O primeiro marco é *memória primeiro*
-(ver [ADR 0001](docs/adr/0001-memory-first.md)):
+**Fase F1a: loop de memória por hooks.** Ainda não há nada utilizável. O primeiro marco é *memória primeiro*
+(ver [ADR 0001](docs/adr/0001-memory-first.md) e [ADR 0006](docs/adr/0006-f1-hooks-first.md)):
 
 > Abro o Claude Code num repositório, trabalho e fecho. No dia seguinte abro de novo e ele
 > já sabe onde parou, sem eu colar nada.
@@ -30,7 +30,7 @@ O plano completo está em [docs/plano-mestre.md](docs/plano-mestre.md).
 
 ## Desenvolvimento
 
-Requisitos: Rust (stable, 1.85+), Node.js 22+, pnpm 10+. No Linux, o app Desktop também
+Requisitos: Rust (stable, 1.89+), Node.js 22+, pnpm 10+. No Linux, o app Desktop também
 precisa do WebKitGTK 4.1 (ver [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/)).
 
 ```bash

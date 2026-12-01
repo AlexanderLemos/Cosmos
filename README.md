@@ -20,8 +20,8 @@ network service are required.
 
 ## Status
 
-**Phase 0: foundation.** Nothing is usable yet. The first milestone is *memory first*
-(see [ADR 0001](docs/adr/0001-memory-first.md)):
+**Phase F1a: hook-driven memory loop.** Nothing is usable yet. The first milestone is *memory first*
+(see [ADR 0001](docs/adr/0001-memory-first.md) and [ADR 0006](docs/adr/0006-f1-hooks-first.md)):
 
 > Open Claude Code in any repository, work, close it. Tomorrow, open it again and it
 > already knows where you stopped, without pasting anything.
@@ -41,7 +41,7 @@ network service are required.
 
 ## Development
 
-Requirements: Rust (stable, 1.85+), Node.js 22+, pnpm 10+. On Linux the desktop app
+Requirements: Rust (stable, 1.89+), Node.js 22+, pnpm 10+. On Linux the desktop app
 also needs WebKitGTK 4.1 (see [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)).
 
 ```bash
