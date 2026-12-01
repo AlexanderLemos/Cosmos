@@ -9,7 +9,11 @@ repository.workspace = true
 
 [dependencies]
 cosmos-core.workspace = true
+dirs.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

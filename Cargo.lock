@@ -558,6 +558,8 @@ name = "cosmos-memory"
 version = "0.0.1"
 dependencies = [
  "cosmos-core",
+ "dirs 6.0.0",
+ "tempfile",
  "thiserror 2.0.21",
 ]
 

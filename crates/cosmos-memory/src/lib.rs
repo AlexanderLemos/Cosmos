@@ -4,11 +4,17 @@
 //! evidence, conflicts) lives in this crate. MCP, HTTP, IPC and the Desktop UI are only
 //! entry points that translate into [`MemoryService`] calls.
 //!
-//! Phase 0 defines the boundaries; the implementation arrives in F1 (ADR 0001).
+//! F1a (ADR 0006) fills this crate rule by rule: managed blocks and project resolution
+//! first, then event projection and the Thread of Ariadne.
 
+pub mod blocks;
 pub mod budget;
+pub mod git;
+pub mod resolve;
 
+pub use blocks::BlockError;
 pub use budget::ContextBudget;
+pub use resolve::{Candidate, Resolution, Signal};
 
 use cosmos_core::{Event, ProjectId, SessionSummary};
 
