@@ -1,0 +1,17 @@
+export { type Block, BlockError, getBlock, parseBlocks, setBlock } from "./blocks";
+export { type Note, parseLinks, parseNote, type WikiLink } from "./notes/note";
+export {
+  type Candidate,
+  CONFIDENCE,
+  decide,
+  isUnsafeCwd,
+  normalizeRemote,
+  pathSignal,
+  type Resolution,
+  type Signal,
+} from "./project/resolve";
+
+/** Rough, model-agnostic token estimate (≈ 4 characters per token). */
+export function estimateTokens(text: string): number {
+  return Math.ceil([...text].length / 4);
+}

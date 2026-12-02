@@ -1,0 +1,21 @@
+{
+  "name": "@cosmos/core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "COSMOS rules shared by web, desktop and CLI: notes, managed blocks, project memory",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  }
+}

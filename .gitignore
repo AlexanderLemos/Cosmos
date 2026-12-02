@@ -1,17 +1,13 @@
-# Rust
-/target/
-**/target/
-
 # Node
 node_modules/
 dist/
 .turbo/
 *.tsbuildinfo
+coverage/
 
-# Tauri
+# Tauri / Rust
+target/
 apps/desktop/src-tauri/gen/
-apps/desktop/src-tauri/binaries/*
-!apps/desktop/src-tauri/binaries/.gitkeep
 
 # Local data and secrets (never commit)
 .env
@@ -19,7 +15,6 @@ apps/desktop/src-tauri/binaries/*
 !.env.example
 *.pem
 *.key
-spikes-output/
 
 # OS / editors
 .DS_Store

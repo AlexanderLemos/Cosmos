@@ -1,0 +1,24 @@
+{
+  "name": "@cosmos/cli",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "cosmos: command line bridge between agent harnesses and the COSMOS vault",
+  "bin": {
+    "cosmos": "./dist/cosmos.mjs"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cosmos/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "vitest": "^5.1.0"
+  }
+}
