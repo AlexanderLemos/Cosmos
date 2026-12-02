@@ -162,18 +162,23 @@ sequenceDiagram
 
 ### 5.3 Integrações (Argonautas)
 
-| Nível      | Mecanismo                      | Harnesses                                                         |
-| ---------- | ------------------------------ | ----------------------------------------------------------------- |
-| Automático | Hooks + Skill + MCP            | Claude Code, Codex, Hermes Agent (validar por versão no spike S2) |
-| Assistido  | Só MCP + Skill                 | Qualquer cliente MCP                                              |
-| Manual     | `cosmos context` imprime o Fio | Qualquer ferramenta                                               |
+Objetivo: trocar de agente no meio do projeto (por exemplo, quando a cota do Claude acaba) e
+só dizer _"continua o projeto"_ no Codex, no Antigravity ou no OpenCode com GLM/DeepSeek,
+**sem `/` e sem colar contexto**. Desenho completo em [integrações](integracoes.md) e
+[ADR 0004](adr/0004-integracao-automatica-por-harness.md).
 
-Superfície MCP compacta (6 ferramentas, porque cada definição custa tokens em toda sessão):
-`cosmos_open_project`, `cosmos_get_context`, `cosmos_search`, `cosmos_read`, `cosmos_record`,
-`cosmos_close_session`.
-
-Os adaptadores são escritos a partir de **payloads reais** capturados (`cosmos spike
-capture-hook`, ver [spikes](spikes.md)), nunca de suposições.
+- **Integramos harnesses, não modelos:** DeepSeek e GLM rodam dentro de Claude Code,
+  OpenCode, Kilo Code, Cline etc.
+- **Camadas, todas no nível do usuário:** hooks (contexto no início e eventos a cada turno),
+  bloco nas instruções globais (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), skill
+  `cosmos-memory` ativada pela descrição, MCP com 6 ferramentas e plugin onde existir.
+- **CLI como interface universal:** qualquer agente que execute shell consegue usar
+  `cosmos context` e `cosmos record`.
+- **Gravação a cada turno:** prompt, lista de tarefas do agente, arquivos, testes e commits
+  atualizam o `context.md` sem esperar o fim da sessão, que pode não vir.
+- **Instalação:** `cosmos install <harness>` com diff, backup e desfazer; no Claude Code e no
+  Antigravity, também como plugin.
+- Adaptadores escritos a partir de **payloads reais** (spike S2), nunca de suposições.
 
 ## 6. Conhecimento (PKM)
 
@@ -189,15 +194,15 @@ capture-hook`, ver [spikes](spikes.md)), nunca de suposições.
 
 ## 7. Roadmap
 
-| Marco                              | Entrega                                                                                                                                                                    | Critério de pronto                                                                                                | Estado                             |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| **M0 · Fundação**                  | Monorepo pnpm/Turbo · CI 3 SOs · `core` (blocos, notas, resolução) · `ui` (temas, movimento) · Web e Desktop com a mesma interface · CLI com `where` e captura do S2       | Build e testes verdes nos 3 SOs; Web abre; Desktop compila                                                        | ✅ código · ⏳ CI no primeiro push |
-| **M1 · Memória MVP (Claude Code)** | Vault e layout do projeto · vínculos · log de eventos · projetor Markdown · Fio de Ariadne · `cosmos hook` · `cosmos context` · instalador da integração com diff e backup | _"Abro o Claude Code num repositório, trabalho e fecho. No dia seguinte ele sabe onde parou, sem eu colar nada."_ | ⏳ depende do S2                   |
-| **M2 · MCP e mais agentes**        | `cosmos mcp` (6 ferramentas) · resumo do agente · Codex · Hermes Agent · redator de segredos                                                                               | Claude → Codex → Hermes → Claude no mesmo projeto, sem duplicar nem perder                                        | —                                  |
-| **M3 · PKM v0**                    | Abrir vault (Desktop: pasta; Web: FS Access/OPFS) · editor · links e backlinks · busca · páginas de projeto                                                                | Round-trip de cofre Obsidian sem perda, na Web e no Desktop                                                       | —                                  |
-| **M4 · Identidade**                | Firmamento 2D/3D · transições · Big Bang · editor de temas · snippets CSS · fontes próprias (OFL)                                                                          | 60 fps com 5k nós; Ataraxia desliga tudo; alternativa acessível em lista                                          | —                                  |
-| **M5 · Distribuição**              | Instaladores (NSIS/MSI, DMG, deb/rpm/AppImage) · updater assinado · Web publicada · landing                                                                                | Instalar, usar offline, atualizar e desinstalar nos 3 SOs                                                         | —                                  |
-| **M6 · Expansão**                  | Sync entre dispositivos · Kátoptron · Anámnēsis · IA local opcional · plugins                                                                                              | A definir                                                                                                         | —                                  |
+| Marco                              | Entrega                                                                                                                                                                                                                                                  | Critério de pronto                                                                                                                  | Estado                             |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| **M0 · Fundação**                  | Monorepo pnpm/Turbo · CI 3 SOs · `core` (blocos, notas, resolução) · `ui` (temas, movimento) · Web e Desktop com a mesma interface · CLI com `where` e captura do S2                                                                                     | Build e testes verdes nos 3 SOs; Web abre; Desktop compila                                                                          | ✅ código · ⏳ CI no primeiro push |
+| **M1 · Memória MVP (Claude Code)** | Vault e layout do projeto · vínculos · log de eventos · projetor Markdown · Fio de Ariadne atualizado a cada turno · `cosmos hook`, `context`, `record`, `close` · `cosmos install claude-code` · **plugin do Claude Code** (hooks + skill + instruções) | _"Abro o Claude Code num repositório, trabalho e fecho. No dia seguinte ele sabe onde parou, sem eu colar nada."_                   | ⏳ depende do S2                   |
+| **M2 · MCP e mais agentes**        | `cosmos mcp` (6 ferramentas) · resumo do agente · **Codex** · **Antigravity** (plugin) · **OpenCode** (GLM, DeepSeek...) · redator de segredos                                                                                                           | Cota do Claude acaba no meio → Codex com _"continua o projeto"_ → Antigravity → OpenCode → Claude, sem `/`, sem duplicar nem perder | —                                  |
+| **M3 · PKM v0**                    | Abrir vault (Desktop: pasta; Web: FS Access/OPFS) · editor · links e backlinks · busca · **painel de projetos** (design em `design.md`) · Kilo Code, Cline, Crush, Hermes Agent                                                                          | Round-trip de cofre Obsidian sem perda, na Web e no Desktop                                                                         | —                                  |
+| **M4 · Identidade**                | Firmamento 2D/3D · transições · Big Bang · editor de temas · snippets CSS · fontes próprias (OFL)                                                                                                                                                        | 60 fps com 5k nós; Ataraxia desliga tudo; alternativa acessível em lista                                                            | —                                  |
+| **M5 · Distribuição**              | Instaladores (NSIS/MSI, DMG, deb/rpm/AppImage) · updater assinado · Web publicada · landing                                                                                                                                                              | Instalar, usar offline, atualizar e desinstalar nos 3 SOs                                                                           | —                                  |
+| **M6 · Expansão**                  | Sync entre dispositivos · Kátoptron · Anámnēsis · IA local opcional · plugins                                                                                                                                                                            | A definir                                                                                                                           | —                                  |
 
 ## 8. Verificação
 
