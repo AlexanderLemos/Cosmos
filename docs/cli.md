@@ -143,3 +143,44 @@ céu ao vivo (eventos) · Kháos (o que ainda não tem ordem).
 - **Qualquer tecla pula** a abertura.
 - **Nada é gravado dentro dos repositórios** sem opt-in; segredos nunca aparecem na saída
   nem na memória.
+
+## 8. Meta de fluidez
+
+**Todas as animações deste documento funcionam de forma fluida no produto final.** Simplificar
+ou desligar uma animação é o último recurso, só para um terminal que não tenha o recurso
+necessário, e nunca é a solução para código lento.
+
+### Critérios (medidos, não estimados)
+
+| Critério                      | Meta                                                          |
+| ----------------------------- | ------------------------------------------------------------- |
+| Quadros por segundo           | 60 onde o terminal acompanhar; nunca abaixo de 30 sustentados |
+| Tempo de cálculo de um quadro | < 4 ms (sobra tempo para o terminal desenhar)                 |
+| Primeiro quadro após `cosmos` | < 50 ms                                                       |
+| Piscadas ou rasgos na tela    | nenhum                                                        |
+| CPU durante animação          | < 10% de um núcleo                                            |
+| Interação durante a animação  | teclas respondem em < 50 ms; qualquer tecla pula a abertura   |
+| Hooks e MCP                   | sem animação; < 100 ms por chamada                            |
+
+### Como chegar lá
+
+- **Saída sincronizada** (modo 2026) para o terminal desenhar cada quadro inteiro de uma vez.
+- **Só o que mudou é reenviado**: comparação célula a célula com o quadro anterior.
+- **Uma escrita por quadro**, com as sequências de cor agrupadas.
+- **Grade Braille em arrays tipados**, sem criar objetos por quadro.
+- **Tela alternativa e cursor oculto** nas telas interativas; restaurados ao sair, inclusive
+  com Ctrl+C ou erro.
+- **Ritmo adaptativo**: se o terminal não der conta (escrita acumulando), reduz a taxa de
+  quadros antes de pular quadros visíveis.
+- **Redimensionamento** redesenha na hora, sem quebrar o layout.
+- **Sem truecolor**: cores aproximadas para 256 cores, mantendo o degradê. **Sem fonte com
+  Braille**: blocos `▀▄█` como alternativa.
+
+### Verificação
+
+- **Benchmark no CI**: cada animação renderiza um número fixo de quadros fora da tela e
+  falha se passar do tempo por quadro ou se alocar memória a cada quadro.
+- **Testes de snapshot** dos quadros-chave de cada animação, para detectar mudança acidental.
+- **Matriz de terminais testados à mão** a cada versão: Windows Terminal, terminal do VS
+  Code, iTerm2, Terminal do macOS, Ghostty, Kitty, WezTerm, Alacritty, GNOME Terminal e
+  Konsole.
