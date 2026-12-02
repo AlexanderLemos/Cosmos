@@ -1,5 +1,4 @@
 ---
-
 name: cosmos-memory
 description: Persistent project memory shared by every coding agent on this computer (COSMOS). Use it when starting work in a code project, when the user asks to continue or resume ("continue", "continua o projeto", "segue", "where did we stop"), when asked about earlier decisions, tasks or progress, after making a decision or finishing a task, and before the session ends or the context is compacted.
 ---
