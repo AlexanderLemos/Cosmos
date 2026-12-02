@@ -14,41 +14,42 @@ Os mockups interativos ficam no canvas "COSMOS · Mockups", seção **CLI comple
 
 ## 2. Comandos
 
-| Comando | Função |
-|---|---|
-| `cosmos` | Tela inicial interativa (abertura + Sistemas Estelares) |
-| `cosmos ui` | Painel em `http://127.0.0.1:47110`, só este computador, token de sessão no link |
-| `cosmos install <harness>` | Instala hooks, skill, instruções globais e MCP num harness |
-| `cosmos install --all` | Instala em todos os harnesses encontrados |
-| `cosmos uninstall <harness>` | Desfaz a instalação e restaura o backup |
-| `cosmos where [pasta]` | Como a pasta é identificada (pasta vinculada, commit raiz, remote, confiança) |
-| `cosmos context` | Imprime o Fio de Ariadne do projeto da pasta atual |
-| `cosmos record decision "<título>" --why "<motivo>"` | Registra uma decisão (Nómoi) |
-| `cosmos record task "<título>" --status done\|doing\|blocked` | Estado de uma tarefa |
-| `cosmos record requirement "<texto>"` | Requisito |
-| `cosmos record checkpoint "<o que mudou, o que vem>"` | Checkpoint curto |
-| `cosmos close` | Encerra a sessão com resumo: feito, pendente, próximo passo, cuidados |
-| `cosmos search "<tema>"` | Busca na memória (Telescópio) |
-| `cosmos read <doc>#<seção>` | Lê uma seção, ex.: `decisions#N-007` |
-| `cosmos doctor` | Confere vault, banco, integrações e tempo dos hooks; sugere a correção |
-| `cosmos doctor --reindex` | Reconstrói o índice a partir do Markdown |
-| `cosmos hook <harness> <evento>` | Chamado pelos hooks dos agentes |
-| `cosmos mcp` | Servidor MCP: `cosmos_open_project`, `cosmos_get_context`, `cosmos_search`, `cosmos_read`, `cosmos_record`, `cosmos_close_session` |
-| `cosmos spike capture-hook --harness <h> --event <e>` | Grava payloads reais dos hooks (spike S2), sem imprimir nada |
-| `cosmos paths` | Onde ficam vault, dados e banco |
-| `cosmos open <projeto>` | Abre a pasta do projeto no vault |
-| `cosmos export <projeto>` | Pacote `.cosmos.zip` da memória de um projeto, sem segredos |
-| `cosmos --intro` | Toca a abertura completa |
-| `cosmos --version`, `cosmos help` | Versão e ajuda |
+| Comando                                                       | Função                                                                                                                             |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `cosmos`                                                      | Tela inicial interativa (abertura + Sistemas Estelares)                                                                            |
+| `cosmos ui`                                                   | Painel em `http://127.0.0.1:47110`, só este computador, token de sessão no link                                                    |
+| `cosmos install <harness>`                                    | Instala hooks, skill, instruções globais e MCP num harness                                                                         |
+| `cosmos install --all`                                        | Instala em todos os harnesses encontrados                                                                                          |
+| `cosmos uninstall <harness>`                                  | Desfaz a instalação e restaura o backup                                                                                            |
+| `cosmos where [pasta]`                                        | Como a pasta é identificada (pasta vinculada, commit raiz, remote, confiança)                                                      |
+| `cosmos context`                                              | Imprime o Fio de Ariadne do projeto da pasta atual                                                                                 |
+| `cosmos record decision "<título>" --why "<motivo>"`          | Registra uma decisão (Nómoi)                                                                                                       |
+| `cosmos record task "<título>" --status done\|doing\|blocked` | Estado de uma tarefa                                                                                                               |
+| `cosmos record requirement "<texto>"`                         | Requisito                                                                                                                          |
+| `cosmos record checkpoint "<o que mudou, o que vem>"`         | Checkpoint curto                                                                                                                   |
+| `cosmos close`                                                | Encerra a sessão com resumo: feito, pendente, próximo passo, cuidados                                                              |
+| `cosmos search "<tema>"`                                      | Busca na memória (Telescópio)                                                                                                      |
+| `cosmos read <doc>#<seção>`                                   | Lê uma seção, ex.: `decisions#N-007`                                                                                               |
+| `cosmos doctor`                                               | Confere vault, banco, integrações e tempo dos hooks; sugere a correção                                                             |
+| `cosmos doctor --reindex`                                     | Reconstrói o índice a partir do Markdown                                                                                           |
+| `cosmos hook <harness> <evento>`                              | Chamado pelos hooks dos agentes                                                                                                    |
+| `cosmos mcp`                                                  | Servidor MCP: `cosmos_open_project`, `cosmos_get_context`, `cosmos_search`, `cosmos_read`, `cosmos_record`, `cosmos_close_session` |
+| `cosmos spike capture-hook --harness <h> --event <e>`         | Grava payloads reais dos hooks (spike S2), sem imprimir nada                                                                       |
+| `cosmos paths`                                                | Onde ficam vault, dados e banco                                                                                                    |
+| `cosmos open <projeto>`                                       | Abre a pasta do projeto no vault                                                                                                   |
+| `cosmos export <projeto>`                                     | Pacote `.cosmos.zip` da memória de um projeto, sem segredos                                                                        |
+| `cosmos --intro`                                              | Toca a abertura completa                                                                                                           |
+| `cosmos --version`, `cosmos help`                             | Versão e ajuda                                                                                                                     |
 
 ## 3. Telas e animações
 
 ### Abertura (ao iniciar `cosmos`)
+
 1. **Estrelas nascendo:** quase cem estrelas surgem uma a uma, cintilando.
 2. **Constelações se formando:** grupos de estrelas se ligam em constelações soltas.
 3. **As estrelas migram:** as linhas somem e as estrelas viajam até os pontos das letras.
-4. **COSMOS:** as linhas das letras se desenham, o nome aparece espaçado e a frase *"Toda
-   ideia nasce no Caos. O Cosmos é a ordem que você dá a ela."* é digitada.
+4. **COSMOS:** as linhas das letras se desenham, o nome aparece espaçado e a frase _"Toda
+   ideia nasce no Caos. O Cosmos é a ordem que você dá a ela."_ é digitada.
 
 Linha de status por fase. Completa uma vez por dia; nas outras, só a revelação do nome.
 Qualquer tecla pula. Alternativa: **Big Bang** (um ponto explode num campo de estrelas
@@ -56,25 +57,25 @@ girando, depois o logo e a frase).
 
 ### Telas por comando
 
-| Tela | O que acontece |
-|---|---|
-| Início (`cosmos`) | Logo de constelações; Sistemas Estelares com o Argonauta e a última sessão; o agente ativo pulsa ("codex ✶ gravando"); "✦ Próximo passo"; atalhos `↑↓ enter c u / q` |
-| `context` | O Fio de Ariadne desenhado como um fio que liga as seções; a mais nova pulsa; cores por tipo (verificado, em andamento, próximo passo, cuidado); tokens no cabeçalho (orçamento 800–1.500, corte por seção) |
-| `where` | Cada sinal vira uma estrela e traça uma linha até o projeto, que pulsa com um anel quando todos concordam |
-| Ambiguidade | Duas constelações disputam a pasta; pergunta qual projeto usar; nada é gravado até a resposta |
-| `search` | Telescópio: os resultados entram em foco, do borrado ao nítido |
-| `read` | A seção pedida, formatada, com o cabeçalho da estrela |
-| `record` | Uma estrela nova nasce com um anel de luz e se liga à constelação de decisões; as substituídas ficam apagadas; "✦ N-007 acesa" |
-| `close` | O resumo da sessão aparece e a sessão vira uma estrela na constelação de sessões |
-| Pasta sem projeto | Kháos: uma nebulosa se agita, com as opções de criar ou vincular |
-| `install` | Diff de cada arquivo, confirmação, backup, desfazer; órbita: um planeta circula uma estrela enquanto cada etapa trabalha |
-| `install --all` | "Convocando os Argonautas": barras em cometa, "a bordo" ou "não avistado" |
-| `uninstall` | O Argonauta desembarca: a estrela dele apaga e os blocos são removidos |
-| `doctor` | Progresso em cometa, "observando...", resumo "6 estrelas acesas · 1 cometa" |
-| `doctor --reindex` | Partículas das notas fluem para o índice enquanto o cometa avança |
-| `ui` | Céu ao vivo: eventos em tempo real, pulsar `◉ ◎`, falha com ✺; um cometa cruza na troca de agente |
-| `export` | As estrelas do projeto se reúnem numa cápsula; segredos filtrados contados |
-| `paths`, `open`, `help`, `--version` | Listas e ajuda com o logo pequeno |
+| Tela                                 | O que acontece                                                                                                                                                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Início (`cosmos`)                    | Logo de constelações; Sistemas Estelares com o Argonauta e a última sessão; o agente ativo pulsa ("codex ✶ gravando"); "✦ Próximo passo"; atalhos `↑↓ enter c u / q`                                        |
+| `context`                            | O Fio de Ariadne desenhado como um fio que liga as seções; a mais nova pulsa; cores por tipo (verificado, em andamento, próximo passo, cuidado); tokens no cabeçalho (orçamento 800–1.500, corte por seção) |
+| `where`                              | Cada sinal vira uma estrela e traça uma linha até o projeto, que pulsa com um anel quando todos concordam                                                                                                   |
+| Ambiguidade                          | Duas constelações disputam a pasta; pergunta qual projeto usar; nada é gravado até a resposta                                                                                                               |
+| `search`                             | Telescópio: os resultados entram em foco, do borrado ao nítido                                                                                                                                              |
+| `read`                               | A seção pedida, formatada, com o cabeçalho da estrela                                                                                                                                                       |
+| `record`                             | Uma estrela nova nasce com um anel de luz e se liga à constelação de decisões; as substituídas ficam apagadas; "✦ N-007 acesa"                                                                              |
+| `close`                              | O resumo da sessão aparece e a sessão vira uma estrela na constelação de sessões                                                                                                                            |
+| Pasta sem projeto                    | Kháos: uma nebulosa se agita, com as opções de criar ou vincular                                                                                                                                            |
+| `install`                            | Diff de cada arquivo, confirmação, backup, desfazer; órbita: um planeta circula uma estrela enquanto cada etapa trabalha                                                                                    |
+| `install --all`                      | "Convocando os Argonautas": barras em cometa, "a bordo" ou "não avistado"                                                                                                                                   |
+| `uninstall`                          | O Argonauta desembarca: a estrela dele apaga e os blocos são removidos                                                                                                                                      |
+| `doctor`                             | Progresso em cometa, "observando...", resumo "6 estrelas acesas · 1 cometa"                                                                                                                                 |
+| `doctor --reindex`                   | Partículas das notas fluem para o índice enquanto o cometa avança                                                                                                                                           |
+| `ui`                                 | Céu ao vivo: eventos em tempo real, pulsar `◉ ◎`, falha com ✺; um cometa cruza na troca de agente                                                                                                           |
+| `export`                             | As estrelas do projeto se reúnem numa cápsula; segredos filtrados contados                                                                                                                                  |
+| `paths`, `open`, `help`, `--version` | Listas e ajuda com o logo pequeno                                                                                                                                                                           |
 
 ### Logotipo
 
@@ -100,18 +101,18 @@ girando, depois o logo e a frase).
 
 ## 4. Linguagem visual
 
-| Situação | Símbolo |
-|---|---|
-| Feito | `✦` |
-| Atenção | `☄` |
-| Falhou | `✺` (vermelho) |
-| Trabalhando | `✶ ✷ ✸ ✹ ✺` pulsando |
-| Na fila | `⋆` |
-| Prompt, selecionado | `✦` |
-| Progresso | cometa `━━━━✦· · ·` |
-| Decisão | `★` |
-| Ao vivo | `◉ ◎` |
-| Fio de Ariadne | `✦──` ligado por `│` |
+| Situação            | Símbolo              |
+| ------------------- | -------------------- |
+| Feito               | `✦`                  |
+| Atenção             | `☄`                  |
+| Falhou              | `✺` (vermelho)       |
+| Trabalhando         | `✶ ✷ ✸ ✹ ✺` pulsando |
+| Na fila             | `⋆`                  |
+| Prompt, selecionado | `✦`                  |
+| Progresso           | cometa `━━━━✦· · ·`  |
+| Decisão             | `★`                  |
+| Ao vivo             | `◉ ◎`                |
+| Fio de Ariadne      | `✦──` ligado por `│` |
 
 Cores: degradê do tema (Aurora: verde → azul), amarelo para atenção, vermelho para falha.
 Temas: Aurora (preferido), Nyx, Hēmérā e temas do usuário; tudo segue o tema ativo.
