@@ -80,6 +80,23 @@ describe("helpers", () => {
     expect(isUnsafeCwd(`${home}/dev/app`, home)).toBe(false);
   });
 
+  it("detects unsafe locations on canonical (lowercased) Windows paths", () => {
+    const home = "c:\\users\\ana";
+    expect(isUnsafeCwd("c:\\users\\ana\\desktop", home)).toBe(true);
+    expect(isUnsafeCwd("C:\\Users\\Ana\\Documents", home)).toBe(true);
+    expect(isUnsafeCwd("c:\\users\\ana\\onedrive", home)).toBe(true);
+    expect(isUnsafeCwd("c:\\users\\ana\\onedrive - contoso\\documents", home)).toBe(true);
+    expect(isUnsafeCwd("c:\\users\\ana\\onedrive\\dev\\app", home)).toBe(false);
+    expect(isUnsafeCwd("c:\\users\\ana\\dev", home)).toBe(false);
+  });
+
+  it("detects localized unsafe folders", () => {
+    const home = "/home/ana";
+    expect(isUnsafeCwd(`${home}/Área de Trabalho`, home)).toBe(true);
+    expect(isUnsafeCwd(`${home}/Documentos`, home)).toBe(true);
+    expect(isUnsafeCwd(`${home}/Documentos/app`, home)).toBe(false);
+  });
+
   it.each([
     "git@github.com:User/Repo.git",
     "https://github.com/User/Repo",
