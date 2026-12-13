@@ -15,7 +15,8 @@ primeiro uso real, e o volume de escrita da memória é pequeno: alguns eventos 
 - Escritas num projeto passam por uma **trava de arquivo por projeto** no diretório de dados
   internos e por **revisão esperada** (hash): se o documento mudou desde a leitura, a escrita
   é recusada e o conflito é registrado, nunca sobrescrito.
-- O log de eventos é `events.jsonl` (só acrescenta) por projeto, com chave de idempotência.
+- O log de eventos é `events.jsonl` (só acrescenta) por projeto, dividido por mês
+  (`events/AAAA-MM.jsonl`), com chave de idempotência.
   O índice de busca é derivado e descartável.
 - O Desktop e a Web gravam pelas mesmas funções do `core`, com a mesma trava e a mesma regra
   de revisão.
