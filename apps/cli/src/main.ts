@@ -6,7 +6,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { probe } from "./probe";
 
-const VERSION = "0.1.0";
+// Injected by build.mjs from package.json.
+declare const __COSMOS_VERSION__: string | undefined;
+const VERSION = typeof __COSMOS_VERSION__ === "string" ? __COSMOS_VERSION__ : "dev";
 
 const HELP = `cosmos ${VERSION}
 
