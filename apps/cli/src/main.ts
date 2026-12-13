@@ -4,6 +4,8 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { redactSecrets } from "@cosmos/core";
+import { runHook } from "./hook";
 import { probe } from "./probe";
 
 // Injected by build.mjs from package.json.
@@ -31,29 +33,37 @@ async function readStdin(): Promise<string> {
 }
 
 /**
- * Spike S2: store the raw payload a harness sends to a hook, so adapters are written from
- * real data. Prints nothing on stdout, so nothing is injected into the agent.
+ * Spike S2: store the payload a harness sends to a hook, so adapters are written from real
+ * data. Secrets are redacted, since captures may become test fixtures. Prints nothing on
+ * stdout, so nothing is injected into the agent, and always exits 0 (errors go to
+ * `<out>/errors.log`).
  */
 async function captureHook(args: string[]): Promise<number> {
-  const harness = flag(args, "harness");
-  const event = flag(args, "event");
-  if (!harness || !event || !/^[\w-]+$/.test(harness) || !/^[\w-]+$/.test(event)) {
-    process.stderr.write("cosmos: --harness and --event are required (letters, digits, -, _)\n");
-    return 2;
-  }
   const out = resolve(flag(args, "out") ?? process.env.COSMOS_SPIKE_DIR ?? "cosmos-spike");
-  const raw = await readStdin();
-  let body: string;
-  try {
-    body = JSON.stringify(JSON.parse(raw), null, 2);
-  } catch {
-    body = JSON.stringify({ unparsed: raw }, null, 2);
-  }
-  const dir = join(out, harness);
-  await mkdir(dir, { recursive: true });
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  await writeFile(join(dir, `${stamp}-${event}.json`), `${body}\n`);
-  return 0;
+  const code = await runHook(
+    async () => {
+      const harness = flag(args, "harness");
+      const event = flag(args, "event");
+      if (!harness || !event || !/^[\w-]+$/.test(harness) || !/^[\w-]+$/.test(event)) {
+        throw new Error("--harness and --event are required (letters, digits, -, _)");
+      }
+      const raw = redactSecrets(await readStdin()).text;
+      let body: string;
+      try {
+        body = JSON.stringify(JSON.parse(raw), null, 2);
+      } catch {
+        body = JSON.stringify({ unparsed: raw }, null, 2);
+      }
+      const dir = join(out, harness);
+      await mkdir(dir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+      await writeFile(join(dir, `${stamp}-${event}.json`), `${body}\n`);
+    },
+    { logFile: join(out, "errors.log") },
+  );
+  // A harness that never closes stdin must not keep the process alive.
+  process.stdin.destroy();
+  return code;
 }
 
 export async function main(argv: string[]): Promise<number> {

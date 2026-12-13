@@ -100,18 +100,43 @@ export function pathSignal(bound: string, cwd: string): Signal | undefined {
   return { kind: "path", depth: b.length };
 }
 
+/** Folders under home (or under a OneDrive folder in home) that never become a project. */
+const UNSAFE_FOLDERS = new Set([
+  "desktop",
+  "downloads",
+  "documents",
+  "documentos",
+  "área de trabalho",
+]);
+
 /**
  * Places where a project is never created implicitly: the file system or drive root, the
- * home folder and its Desktop, Downloads and Documents.
+ * home folder, its Desktop, Downloads and Documents (also localized and inside OneDrive).
+ * Comparison ignores case, since canonical paths are lowercased on Windows and macOS.
  */
 export function isUnsafeCwd(cwd: string, home?: string): boolean {
-  const c = segments(cwd);
-  if (c.length === 0 || (c.length === 1 && /^[A-Za-z]:$/.test(c[0] ?? ""))) return true;
+  const c = segments(cwd).map(fold);
+  if (c.length === 0 || (c.length === 1 && /^[a-z]:$/.test(c[0] ?? ""))) return true;
   if (!home) return false;
-  const h = segments(home);
-  const same = (a: string[], b: string[]) => a.length === b.length && a.every((p, i) => p === b[i]);
-  if (same(c, h)) return true;
-  return ["Desktop", "Downloads", "Documents"].some((d) => same(c, [...h, d]));
+  const h = segments(home).map(fold);
+  if (c.length < h.length || h.some((p, i) => p !== c[i])) return false;
+  const rest = c.slice(h.length);
+  const oneDrive = (p: string | undefined) => p?.startsWith("onedrive") ?? false;
+  const unsafe = (p: string | undefined) => UNSAFE_FOLDERS.has(p ?? "");
+  switch (rest.length) {
+    case 0:
+      return true;
+    case 1:
+      return unsafe(rest[0]) || oneDrive(rest[0]);
+    case 2:
+      return oneDrive(rest[0]) && unsafe(rest[1]);
+    default:
+      return false;
+  }
+}
+
+function fold(part: string): string {
+  return part.normalize("NFC").toLowerCase();
 }
 
 /**

@@ -78,4 +78,42 @@ describe("managed blocks", () => {
   it("ignores markers inside text lines", () => {
     expect(parseBlocks("Use `<!-- cosmos:end -->` to close a block.\n")).toEqual([]);
   });
+
+  it("ignores markers inside fenced code", () => {
+    const doc = [
+      "# Sintaxe",
+      "```md",
+      "<!-- cosmos:begin section=example -->",
+      "```",
+      "~~~",
+      "<!-- cosmos:end -->",
+      "~~~",
+      "<!-- cosmos:begin section=summary -->",
+      "real",
+      "<!-- cosmos:end -->",
+      "",
+    ].join("\n");
+    expect(parseBlocks(doc).map((b) => b.section)).toEqual(["summary"]);
+    expect(getBlock(doc, "summary")).toBe("real\n");
+  });
+
+  it("only closes a fence with the same marker", () => {
+    const doc = "````\n```\n<!-- cosmos:end -->\n````\n";
+    expect(parseBlocks(doc)).toEqual([]);
+  });
+
+  it.each([
+    "antes\n<!-- cosmos:end -->\ndepois",
+    "<!-- cosmos:begin section=other -->",
+    "```\nfence aberto",
+  ])("rejects a body that breaks the document: %j", (body) => {
+    expect(() => setBlock(DOC, "summary", body)).toThrow(BlockError);
+    expect(() => setBlock(DOC, "tasks", body)).toThrow(BlockError);
+  });
+
+  it("accepts markers in a body when they are inside a closed fence", () => {
+    const body = "```\n<!-- cosmos:end -->\n```";
+    const out = setBlock(DOC, "summary", body);
+    expect(getBlock(out, "summary")).toBe(`${body}\n`);
+  });
 });
