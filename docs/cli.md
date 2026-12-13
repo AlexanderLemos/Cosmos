@@ -5,9 +5,11 @@ Os mockups interativos ficam no canvas "COSMOS · Mockups", seção **CLI comple
 
 ## 1. Fundamentos
 
-- **Um executável**, `cosmos`, compilado com Bun: CLI, hooks, servidor MCP e servidor do
-  painel local. Não exige Node, Docker nem conta.
-- Memória em Markdown no vault (`Documentos/COSMOS`), índice em SQLite nos dados do app.
+- **Um executável**, `cosmos`: CLI, hooks, servidor MCP e servidor do painel local. Node 22+
+  empacotado com esbuild num arquivo só; binário autônomo avaliado no M5 (ADR 0001). Sem
+  Docker nem conta.
+- Memória em Markdown no vault (`Documentos/COSMOS`). Sem banco no MVP (ADR 0002); um índice
+  pode voltar no M3.
 - **Interface universal:** qualquer agente que execute shell lê e grava a memória, mesmo sem
   MCP.
 - **Hooks rápidos:** meta de < 100 ms por chamada.
@@ -30,12 +32,12 @@ Os mockups interativos ficam no canvas "COSMOS · Mockups", seção **CLI comple
 | `cosmos close`                                                | Encerra a sessão com resumo: feito, pendente, próximo passo, cuidados                                                              |
 | `cosmos search "<tema>"`                                      | Busca na memória (Telescópio)                                                                                                      |
 | `cosmos read <doc>#<seção>`                                   | Lê uma seção, ex.: `decisions#N-007`                                                                                               |
-| `cosmos doctor`                                               | Confere vault, banco, integrações e tempo dos hooks; sugere a correção                                                             |
-| `cosmos doctor --reindex`                                     | Reconstrói o índice a partir do Markdown                                                                                           |
+| `cosmos doctor`                                               | Confere vault, integrações e tempo dos hooks; sugere a correção                                                                    |
+| `cosmos doctor --reindex`                                     | Reconstrói o índice a partir do Markdown (M3)                                                                                      |
 | `cosmos hook <harness> <evento>`                              | Chamado pelos hooks dos agentes                                                                                                    |
 | `cosmos mcp`                                                  | Servidor MCP: `cosmos_open_project`, `cosmos_get_context`, `cosmos_search`, `cosmos_read`, `cosmos_record`, `cosmos_close_session` |
 | `cosmos spike capture-hook --harness <h> --event <e>`         | Grava payloads reais dos hooks (spike S2), sem imprimir nada                                                                       |
-| `cosmos paths`                                                | Onde ficam vault, dados e banco                                                                                                    |
+| `cosmos paths`                                                | Onde ficam vault e dados                                                                                                           |
 | `cosmos open <projeto>`                                       | Abre a pasta do projeto no vault                                                                                                   |
 | `cosmos export <projeto>`                                     | Pacote `.cosmos.zip` da memória de um projeto, sem segredos                                                                        |
 | `cosmos --intro`                                              | Toca a abertura completa                                                                                                           |
@@ -131,11 +133,14 @@ céu ao vivo (eventos) · Kháos (o que ainda não tem ordem).
 - **Saída sincronizada** e redesenho só do que mudou: 30–60 quadros por segundo sem piscar.
 - **Imagens reais** (protocolo do Kitty, sixel) onde houver suporte, com Braille como
   alternativa.
-- Motor de desenho próprio; telas interativas com **Ink** (React no terminal).
+- Motor de desenho próprio; telas interativas com **Ink** (React no terminal), carregadas só
+  por import dinâmico. `cosmos hook` e `cosmos mcp` não carregam a interface.
 
 ## 7. Regras
 
 - **Hooks e MCP nunca animam.**
+- **`cosmos hook` nunca derruba o agente:** sempre sai com código 0, tem tempo limite interno
+  e registra erros num log que o `cosmos doctor` mostra.
 - **Texto puro e sem cor** quando a saída não vai para um terminal, no CI, com `NO_COLOR` ou
   `--quiet`.
 - **Ataraxia compartilhada com o app.**

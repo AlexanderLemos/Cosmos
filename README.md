@@ -16,7 +16,7 @@ sem telemetria.
 
 ## Estado
 
-**M0 · Fundação.** Ainda não há nada utilizável. Plano e roadmap: [`docs/plano.md`](docs/plano.md).
+**M0 · Fundação** concluído; próximo marco: M1 (memória). Ainda não há nada utilizável. Plano e roadmap: [`docs/plano.md`](docs/plano.md).
 
 ## Estrutura
 
