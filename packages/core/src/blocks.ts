@@ -7,15 +7,22 @@
  *
  * Everything outside a block belongs to the user and is preserved byte for byte. A malformed
  * document is reported as an error instead of "repaired": guessing where a block ends could
- * delete user text.
+ * delete user text. Markers inside fenced code (``` or ~~~) are text, not blocks.
  */
 
 const BEGIN_PREFIX = "<!-- cosmos:begin section=";
 const MARKER_SUFFIX = "-->";
 const END_MARKER = "<!-- cosmos:end -->";
 const NAME = /^[a-z0-9_-]+$/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
-export type BlockErrorKind = "unclosed" | "nested" | "stray-end" | "duplicate" | "invalid-name";
+export type BlockErrorKind =
+  | "unclosed"
+  | "nested"
+  | "stray-end"
+  | "duplicate"
+  | "invalid-name"
+  | "invalid-body";
 
 export class BlockError extends Error {
   constructor(
@@ -57,8 +64,22 @@ function assertName(name: string): void {
 export function parseBlocks(doc: string): Block[] {
   const blocks: Block[] = [];
   let open: { section: string; start: number; line: number } | undefined;
+  let fence: string | undefined;
 
   for (const { raw, offset, no } of lines(doc)) {
+    const fenceMatch = FENCE.exec(raw.replace(/\r?\n$/, ""));
+    if (fenceMatch) {
+      const run = fenceMatch[1] ?? "";
+      if (!fence) {
+        fence = run;
+        continue;
+      }
+      const closes = run[0] === fence[0] && run.length >= fence.length && !fenceMatch[2]?.trim();
+      if (closes) fence = undefined;
+      continue;
+    }
+    if (fence) continue;
+
     const line = raw.trim();
     if (line.startsWith(BEGIN_PREFIX)) {
       const rest = line.slice(BEGIN_PREFIX.length);
@@ -104,7 +125,8 @@ export function getBlock(doc: string, section: string): string | undefined {
 
 /**
  * Replace the body of `section`, or append the block at the end when missing. Text outside
- * the block is never touched. Line endings follow the document.
+ * the block is never touched. Line endings follow the document. A body that would change the
+ * document's blocks (stray markers, an unclosed fence) is rejected.
  */
 export function setBlock(doc: string, section: string, body: string): string {
   assertName(section);
@@ -113,14 +135,38 @@ export function setBlock(doc: string, section: string, body: string): string {
   const normalized = normalizeBody(body, nl);
 
   const block = blocks.find((b) => b.section === section);
+  let out: string;
   if (block) {
-    return doc.slice(0, block.start) + normalized + doc.slice(block.end);
+    out = doc.slice(0, block.start) + normalized + doc.slice(block.end);
+  } else {
+    out = doc;
+    if (out && !out.endsWith("\n")) out += nl;
+    if (out) out += nl;
+    out += `${BEGIN_PREFIX}${section} ${MARKER_SUFFIX}${nl}${normalized}${END_MARKER}${nl}`;
   }
 
-  let out = doc;
-  if (out && !out.endsWith("\n")) out += nl;
-  if (out) out += nl;
-  return `${out}${BEGIN_PREFIX}${section} ${MARKER_SUFFIX}${nl}${normalized}${END_MARKER}${nl}`;
+  const expected = block
+    ? blocks.map((b) => b.section)
+    : [...blocks.map((b) => b.section), section];
+  let after: Block[];
+  try {
+    after = parseBlocks(out);
+  } catch {
+    after = [];
+  }
+  const written = after.find((b) => b.section === section);
+  const same =
+    after.length === expected.length &&
+    after.every((b, i) => b.section === expected[i]) &&
+    written !== undefined &&
+    out.slice(written.start, written.end) === normalized;
+  if (!same) {
+    throw new BlockError(
+      "invalid-body",
+      `body for "${section}" would change the document's blocks (markers or an open code fence)`,
+    );
+  }
+  return out;
 }
 
 function normalizeBody(body: string, nl: string): string {
