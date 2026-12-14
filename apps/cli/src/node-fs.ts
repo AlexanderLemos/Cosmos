@@ -1,0 +1,170 @@
+/**
+ * `VaultFs` on the local disk. Writes go to a temporary file in the same folder, are flushed
+ * and renamed over the target; Windows may refuse the rename while an antivirus or editor holds
+ * the file, so it is retried. Locks are files created exclusively.
+ */
+import { randomBytes } from "node:crypto";
+import { mkdir, open, readdir, rename, rm, stat, unlink } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { assertRelative, LockTimeout, type VaultFs } from "@cosmos/core";
+
+const RETRY_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const code = (err: unknown) => (err as NodeJS.ErrnoException | undefined)?.code;
+
+export interface NodeVaultFsOptions {
+  /** How long to wait for a lock held by someone else. */
+  lockTimeoutMs?: number;
+  /** A lock older than this is treated as left behind by a crashed process. */
+  staleLockMs?: number;
+}
+
+export class NodeVaultFs implements VaultFs {
+  private readonly lockTimeoutMs: number;
+  private readonly staleLockMs: number;
+
+  constructor(
+    readonly root: string,
+    options: NodeVaultFsOptions = {},
+  ) {
+    this.lockTimeoutMs = options.lockTimeoutMs ?? 1_500;
+    this.staleLockMs = options.staleLockMs ?? 10_000;
+  }
+
+  private abs(path: string): string {
+    assertRelative(path);
+    return join(this.root, ...path.split("/"));
+  }
+
+  async read(path: string): Promise<string | undefined> {
+    try {
+      const file = await open(this.abs(path), "r");
+      try {
+        return await file.readFile("utf8");
+      } finally {
+        await file.close();
+      }
+    } catch (err) {
+      if (code(err) === "ENOENT") return undefined;
+      throw err;
+    }
+  }
+
+  async write(path: string, text: string): Promise<void> {
+    const target = this.abs(path);
+    await mkdir(dirname(target), { recursive: true });
+    const tmp = `${target}.${randomBytes(6).toString("hex")}.tmp`;
+    const file = await open(tmp, "wx");
+    try {
+      await file.writeFile(text, "utf8");
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+    try {
+      await renameWithRetry(tmp, target);
+    } catch (err) {
+      await rm(tmp, { force: true });
+      throw err;
+    }
+  }
+
+  async append(path: string, text: string): Promise<void> {
+    const target = this.abs(path);
+    await mkdir(dirname(target), { recursive: true });
+    const file = await open(target, "a");
+    try {
+      await file.appendFile(text, "utf8");
+      await file.sync();
+    } finally {
+      await file.close();
+    }
+  }
+
+  async readFrom(path: string, offset: number): Promise<{ text: string; end: number } | undefined> {
+    let file: Awaited<ReturnType<typeof open>>;
+    try {
+      file = await open(this.abs(path), "r");
+    } catch (err) {
+      if (code(err) === "ENOENT") return undefined;
+      throw err;
+    }
+    try {
+      const { size } = await file.stat();
+      const length = Math.max(0, size - offset);
+      const buffer = Buffer.alloc(length);
+      if (length > 0) await file.read(buffer, 0, length, offset);
+      return { text: buffer.toString("utf8"), end: size };
+    } finally {
+      await file.close();
+    }
+  }
+
+  async list(dir: string): Promise<string[]> {
+    try {
+      const entries = await readdir(this.abs(dir), { withFileTypes: true });
+      return entries.filter((e) => e.isFile()).map((e) => e.name);
+    } catch (err) {
+      if (code(err) === "ENOENT") return [];
+      throw err;
+    }
+  }
+
+  async withLock<T>(path: string, fn: () => Promise<T>): Promise<T> {
+    const lock = this.abs(path);
+    await mkdir(dirname(lock), { recursive: true });
+    const deadline = Date.now() + this.lockTimeoutMs;
+    let wait = 5;
+    for (;;) {
+      try {
+        const file = await open(lock, "wx");
+        await file.writeFile(`${process.pid} ${new Date().toISOString()}\n`);
+        await file.close();
+        break;
+      } catch (err) {
+        if (code(err) !== "EEXIST") throw err;
+      }
+      if (await this.removeIfStale(lock)) continue;
+      if (Date.now() >= deadline) throw new LockTimeout(path);
+      await sleep(wait);
+      wait = Math.min(wait * 2, 25);
+    }
+    try {
+      return await fn();
+    } finally {
+      await unlink(lock).catch(() => {});
+    }
+  }
+
+  /**
+   * Move a lock left by a crashed process out of the way. Renaming (not deleting) means only
+   * one waiter wins; a fresh lock taken in the narrow window between the check and the rename
+   * is still covered by the expected revision on every document write.
+   */
+  private async removeIfStale(lock: string): Promise<boolean> {
+    try {
+      const { mtimeMs } = await stat(lock);
+      if (Date.now() - mtimeMs < this.staleLockMs) return false;
+      const moved = `${lock}.${randomBytes(6).toString("hex")}.stale`;
+      await rename(lock, moved);
+      await rm(moved, { force: true });
+      return true;
+    } catch (err) {
+      if (code(err) === "ENOENT") return true;
+      throw err;
+    }
+  }
+}
+
+async function renameWithRetry(from: string, to: string): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (err) {
+      if (!RETRY_CODES.has(code(err) ?? "") || attempt >= 8) throw err;
+      await sleep(10 * 2 ** attempt);
+    }
+  }
+}
