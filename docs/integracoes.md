@@ -37,16 +37,16 @@ Um harness novo sem nada disso ainda funciona com a camada 5 e uma linha nas ins
 
 ## 3. Gravação contínua (resistente ao fim da cota)
 
-| Fonte                                                      | Quando                                 | Vira                                                                                   |
-| ---------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
-| Prompt do usuário                                          | Cada `UserPromptSubmit`                | Pedido da sessão (filtrado de segredos; o primeiro do projeto é guardado)              |
-| Lista de tarefas do agente (`TodoWrite`, `update_plan`...) | Cada atualização                       | `tasks.md` e o bloco "em andamento" do contexto: **é o que diz onde o trabalho parou** |
-| Arquivos alterados                                         | Cada `PostToolUse` de escrita          | Lista agregada por sessão (só caminhos)                                                |
-| Comandos de teste                                          | Cada execução                          | Evidência com código de saída                                                          |
-| Commits                                                    | Detectados no Git                      | Evidência com hash                                                                     |
-| Fim de turno (`Stop`)                                      | Cada resposta                          | Checkpoint: atualiza `context.md` com o estado acima, **sem encerrar a sessão**        |
-| `cosmos_record` do agente                                  | Quando decide, conclui ou bloqueia     | Decisões (Nómoi), progresso, notas                                                     |
-| Fim real da sessão                                         | `SessionEnd` ou `cosmos_close_session` | Resumo da sessão; sem ele, sessão marcada como interrompida com o que é verificável    |
+| Fonte                                                       | Quando                                 | Vira                                                                                   |
+| ----------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------- |
+| Prompt do usuário                                           | Cada `UserPromptSubmit`                | Pedido da sessão (filtrado de segredos; o primeiro do projeto é guardado)              |
+| Lista de tarefas do agente (`TaskCreate`, `update_plan`...) | Cada atualização                       | `tasks.md` e o bloco "em andamento" do contexto: **é o que diz onde o trabalho parou** |
+| Arquivos alterados                                          | Cada `PostToolUse` de escrita          | Lista agregada por sessão (só caminhos)                                                |
+| Comandos de teste                                           | Cada execução                          | Evidência com código de saída                                                          |
+| Commits                                                     | Detectados no Git                      | Evidência com hash                                                                     |
+| Fim de turno (`Stop`)                                       | Cada resposta                          | Checkpoint: atualiza `context.md` com o estado acima, **sem encerrar a sessão**        |
+| `cosmos_record` do agente                                   | Quando decide, conclui ou bloqueia     | Decisões (Nómoi), progresso, notas                                                     |
+| Fim real da sessão                                          | `SessionEnd` ou `cosmos_close_session` | Resumo da sessão; sem ele, sessão marcada como interrompida com o que é verificável    |
 
 Assim, se a cota acaba no meio, o próximo agente recebe: o último pedido, a lista de tarefas
 com o item em andamento, os arquivos tocados, o último teste e as decisões registradas.
@@ -106,6 +106,7 @@ Esse comando com `/` é usado **uma vez**, na instalação; depois disso nada pe
 - Se a pasta puder ser de dois projetos, o hook injeta a pergunta no contexto e **nada é
   gravado** até o usuário responder.
 - Segredos são filtrados antes de qualquer gravação.
+- A memória é entregue como dado, com origem, e nunca como instrução ([ADR 0005](adr/0005-seguranca-prioridade-zero.md)).
 - A integração começa com permissão de **leitura e escrita só na memória**; nunca altera o
   código do repositório nem faz commit.
 

@@ -12,6 +12,9 @@ pnpm check && pnpm typecheck && pnpm test && pnpm build
 
 ## Regras
 
+- **Segurança é a prioridade 0** (ADR 0005): leia a ADR antes de mexer em entrada de agente,
+  gravação, contexto, processos, MCP, CI ou dependências. Item P0 aberto no plano (§10.1)
+  bloqueia funcionalidade nova na mesma área.
 - `packages/core` não usa DOM nem Node: só regras puras, testadas com Vitest.
 - O CLI (`apps/cli`) é Node 22+ empacotado com esbuild. Hooks e MCP nunca animam e precisam
   ficar abaixo de 100 ms.
