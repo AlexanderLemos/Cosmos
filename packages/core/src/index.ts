@@ -1,4 +1,5 @@
 export { type Block, BlockError, getBlock, parseBlocks, setBlock } from "./blocks";
+export { type ContextItem, type ContextSection, renderContext } from "./memory/context";
 export {
   checkFormat,
   FORMAT_KEY,
