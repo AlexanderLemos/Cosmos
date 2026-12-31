@@ -2,9 +2,9 @@
  * `cosmos`: the bridge between agent harnesses (Claude Code, Codex, Hermes Agent) and the
  * COSMOS vault. Hooks call it with a JSON payload on stdin; it must stay fast and quiet.
  */
-import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { captureBody, runHook } from "./hook";
+import { captureBody, runHookProcess } from "./hook";
+import { NodeVaultFs } from "./node-fs";
 import { probe } from "./probe";
 
 // Injected by build.mjs from package.json.
@@ -45,9 +45,9 @@ async function readStdin(): Promise<string> {
  * stdout, so nothing is injected into the agent, and always exits 0 (errors go to
  * `<out>/errors.log`).
  */
-async function captureHook(args: string[]): Promise<number> {
+async function captureHook(args: string[]): Promise<never> {
   const out = resolve(flag(args, "out") ?? process.env.COSMOS_SPIKE_DIR ?? "cosmos-spike");
-  const code = await runHook(
+  return runHookProcess(
     async () => {
       const harness = flag(args, "harness");
       const event = flag(args, "event");
@@ -55,16 +55,11 @@ async function captureHook(args: string[]): Promise<number> {
         throw new Error("--harness and --event are required (letters, digits, -, _)");
       }
       const body = captureBody(await readStdin());
-      const dir = join(out, harness);
-      await mkdir(dir, { recursive: true });
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-      await writeFile(join(dir, `${stamp}-${event}.json`), `${body}\n`);
+      await new NodeVaultFs(out).write(`${harness}/${stamp}-${event}.json`, `${body}\n`);
     },
     { logFile: join(out, "errors.log") },
   );
-  // A harness that never closes stdin must not keep the process alive.
-  process.stdin.destroy();
-  return code;
 }
 
 export async function main(argv: string[]): Promise<number> {
