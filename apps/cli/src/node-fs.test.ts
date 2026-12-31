@@ -1,4 +1,14 @@
-import { mkdtemp, readdir, utimes, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  stat,
+  symlink,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { appendEvent, LockTimeout, readEvents, withProject, writeDoc } from "@cosmos/core";
@@ -71,6 +81,12 @@ describe("NodeVaultFs", () => {
     await expect(fs.withLock("locks/a.lock", async () => "ok")).rejects.toThrow("EPERM");
   });
 
+  it.skipIf(process.platform === "win32")("does not spin on a broken link as lock", async () => {
+    const fs = new NodeVaultFs(await root(), { lockTimeoutMs: 50 });
+    await symlink("/cosmos-missing", join(fs.root, "a.lock"));
+    await expect(fs.withLock("a.lock", async () => "ok")).rejects.toThrow(LockTimeout);
+  });
+
   it("records each event once under concurrent appends", async () => {
     const dir = await root();
     await Promise.all(
@@ -93,6 +109,74 @@ describe("NodeVaultFs", () => {
     await writeFile(join(fs.root, "doc.md"), "usuário");
     await expect(writeDoc(fs, "doc.md", "cosmos 2", rev)).rejects.toThrow(/changed/);
     expect(await fs.read("doc.md")).toBe("usuário");
+  });
+
+  it.skipIf(process.platform === "win32")("creates files only the user can read", async () => {
+    const dir = join(await root(), "data");
+    const fs = new NodeVaultFs(dir);
+    const mode = async (path: string) => (await stat(join(dir, path))).mode & 0o777;
+    await appendEvent(fs, "a", { key: "k", at: "2026-12-13T10:00:00Z", kind: "prompt", data: {} });
+    expect(await mode(".")).toBe(0o700);
+    expect(await mode("projects/a/events")).toBe(0o700);
+    expect(await mode("projects/a/events/2026-12.jsonl")).toBe(0o600);
+    expect(await mode("projects/a/events/keys.json")).toBe(0o600);
+    await fs.withLock("locks/a.lock", async () => {
+      expect(await mode("locks/a.lock")).toBe(0o600);
+    });
+  });
+
+  it.skipIf(process.platform === "win32")("keeps the mode of a file it replaces", async () => {
+    const fs = new NodeVaultFs(await root());
+    await writeFile(join(fs.root, "nota.md"), "um");
+    await chmod(join(fs.root, "nota.md"), 0o664);
+    await fs.write("nota.md", "dois");
+    expect((await stat(join(fs.root, "nota.md"))).mode & 0o777).toBe(0o664);
+  });
+
+  it("refuses to follow a linked folder out of the root", async () => {
+    const outside = await root();
+    await writeFile(join(outside, "alvo.md"), "de fora");
+    const fs = new NodeVaultFs(await root());
+    await symlink(outside, join(fs.root, "link"), "junction");
+    const work = [
+      () => fs.write("link/novo.md", "x"),
+      () => fs.write("link/sub/novo.md", "x"),
+      () => fs.append("link/alvo.md", "x"),
+      () => fs.read("link/alvo.md"),
+      () => fs.readFrom("link/alvo.md", 0),
+      () => fs.list("link"),
+      () => fs.withLock("link/a.lock", async () => {}),
+    ];
+    for (const run of work) await expect(run()).rejects.toThrow(/outside/);
+    expect(await readdir(outside)).toEqual(["alvo.md"]);
+    expect(await readFile(join(outside, "alvo.md"), "utf8")).toBe("de fora");
+  });
+
+  it.skipIf(process.platform === "win32")("refuses linked files, even broken ones", async () => {
+    const outside = await root();
+    await writeFile(join(outside, "alvo.md"), "de fora");
+    const fs = new NodeVaultFs(await root());
+    await symlink(join(outside, "alvo.md"), join(fs.root, "a.md"));
+    await symlink(join(outside, "nada.md"), join(fs.root, "b.md"));
+    await expect(fs.read("a.md")).rejects.toThrow(/outside/);
+    for (const path of ["a.md", "b.md", "b.md/c.md"]) {
+      await expect(fs.append(path, "x")).rejects.toThrow(/outside/);
+      await expect(fs.write(path, "x")).rejects.toThrow(/outside/);
+    }
+    expect(await readdir(outside)).toEqual(["alvo.md"]);
+    expect(await readFile(join(outside, "alvo.md"), "utf8")).toBe("de fora");
+  });
+
+  it("follows links that stay inside, also when the root is a link", async () => {
+    const real = await root();
+    await mkdir(join(real, "notas"));
+    await symlink(join(real, "notas"), join(real, "atalho"), "junction");
+    const alias = join(await root(), "vault");
+    await symlink(real, alias, "junction");
+    const fs = new NodeVaultFs(alias);
+    await fs.write("atalho/a.md", "oi");
+    expect(await readFile(join(real, "notas", "a.md"), "utf8")).toBe("oi");
+    expect(await fs.read("notas/a.md")).toBe("oi");
   });
 
   it("times out on a held lock and takes over a stale one", async () => {

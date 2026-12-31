@@ -1,13 +1,16 @@
 /**
  * `VaultFs` on the local disk. Writes go to a temporary file in the same folder, are flushed
  * and renamed over the target; Windows may refuse the rename while an antivirus or editor holds
- * the file, so it is retried. Locks are files created exclusively.
+ * the file, so it is retried. Locks are files created exclusively. New files and folders are
+ * readable only by the user, and links that lead out of the root are refused.
  */
 import { randomBytes } from "node:crypto";
-import { mkdir, open, readdir, rename, rm, stat, unlink } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { lstat, mkdir, open, readdir, realpath, rename, rm, stat, unlink } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { assertRelative, LockTimeout, type VaultFs } from "@cosmos/core";
 
+const PRIVATE_FILE = 0o600;
+const PRIVATE_DIR = { recursive: true, mode: 0o700 };
 const RETRY_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -33,14 +36,38 @@ export class NodeVaultFs implements VaultFs {
     this.staleLockMs = options.staleLockMs ?? 10_000;
   }
 
-  private abs(path: string): string {
+  /**
+   * Real location of `path`, links followed, which must be inside the root. With
+   * `followLast` off, the last name is not looked at: for files opened with `wx`, which
+   * never follows a link.
+   * shortcut: a link created between this check and the use is not seen; Node has no `openat`.
+   */
+  private async locate(path: string, followLast = true): Promise<string> {
     assertRelative(path);
-    return join(this.root, ...path.split("/"));
+    let current = await realpathOrMissing(this.root);
+    if (current === undefined) return join(this.root, ...path.split("/"));
+    const root = current;
+    const parts = path.split("/");
+    for (const [i, part] of parts.entries()) {
+      const next = join(current, part);
+      if (!followLast && i === parts.length - 1) return next;
+      const real = await realpathOrMissing(next);
+      if (real === undefined) {
+        if (await isLink(next)) throw new Error(`broken link, maybe to outside the root: ${path}`);
+        return join(next, ...parts.slice(i + 1));
+      }
+      const rel = relative(root, real);
+      if (isAbsolute(rel) || rel.split(sep)[0] === "..") {
+        throw new Error(`link leads outside the root: ${path}`);
+      }
+      current = real;
+    }
+    return current;
   }
 
   async read(path: string): Promise<string | undefined> {
     try {
-      const file = await open(this.abs(path), "r");
+      const file = await open(await this.locate(path), "r");
       try {
         return await file.readFile("utf8");
       } finally {
@@ -53,11 +80,13 @@ export class NodeVaultFs implements VaultFs {
   }
 
   async write(path: string, text: string): Promise<void> {
-    const target = this.abs(path);
-    await mkdir(dirname(target), { recursive: true });
+    const target = await this.locate(path);
+    await mkdir(dirname(target), PRIVATE_DIR);
     const tmp = `${target}.${randomBytes(6).toString("hex")}.tmp`;
-    const file = await open(tmp, "wx");
+    const mode = (await stat(target).catch(() => undefined))?.mode;
+    const file = await open(tmp, "wx", PRIVATE_FILE);
     try {
+      if (mode !== undefined) await file.chmod(mode & 0o777);
       await file.writeFile(text, "utf8");
       await file.sync();
     } finally {
@@ -72,9 +101,9 @@ export class NodeVaultFs implements VaultFs {
   }
 
   async append(path: string, text: string): Promise<void> {
-    const target = this.abs(path);
-    await mkdir(dirname(target), { recursive: true });
-    const file = await open(target, "a");
+    const target = await this.locate(path);
+    await mkdir(dirname(target), PRIVATE_DIR);
+    const file = await open(target, "a", PRIVATE_FILE);
     try {
       await file.appendFile(text, "utf8");
       await file.sync();
@@ -86,7 +115,7 @@ export class NodeVaultFs implements VaultFs {
   async readFrom(path: string, offset: number): Promise<{ text: string; end: number } | undefined> {
     let file: Awaited<ReturnType<typeof open>>;
     try {
-      file = await open(this.abs(path), "r");
+      file = await open(await this.locate(path), "r");
     } catch (err) {
       if (code(err) === "ENOENT") return undefined;
       throw err;
@@ -104,7 +133,7 @@ export class NodeVaultFs implements VaultFs {
 
   async list(dir: string): Promise<string[]> {
     try {
-      const entries = await readdir(this.abs(dir), { withFileTypes: true });
+      const entries = await readdir(await this.locate(dir), { withFileTypes: true });
       return entries.filter((e) => e.isFile()).map((e) => e.name);
     } catch (err) {
       if (code(err) === "ENOENT") return [];
@@ -113,13 +142,13 @@ export class NodeVaultFs implements VaultFs {
   }
 
   async withLock<T>(path: string, fn: () => Promise<T>): Promise<T> {
-    const lock = this.abs(path);
-    await mkdir(dirname(lock), { recursive: true });
+    const lock = await this.locate(path, false);
+    await mkdir(dirname(lock), PRIVATE_DIR);
     const deadline = Date.now() + this.lockTimeoutMs;
     let wait = 5;
     for (;;) {
       try {
-        const file = await open(lock, "wx");
+        const file = await open(lock, "wx", PRIVATE_FILE);
         await file.writeFile(`${process.pid} ${new Date().toISOString()}\n`);
         await file.close();
         break;
@@ -149,7 +178,7 @@ export class NodeVaultFs implements VaultFs {
    */
   private async removeIfStale(lock: string): Promise<boolean> {
     try {
-      const { mtimeMs } = await stat(lock);
+      const { mtimeMs } = await lstat(lock);
       if (Date.now() - mtimeMs < this.staleLockMs) return false;
       const moved = `${lock}.${randomBytes(6).toString("hex")}.stale`;
       await rename(lock, moved);
@@ -162,6 +191,21 @@ export class NodeVaultFs implements VaultFs {
     }
   }
 }
+
+async function realpathOrMissing(path: string): Promise<string | undefined> {
+  try {
+    return await realpath(path);
+  } catch (err) {
+    if (code(err) === "ENOENT") return undefined;
+    throw err;
+  }
+}
+
+const isLink = (path: string) =>
+  lstat(path).then(
+    (s) => s.isSymbolicLink(),
+    () => false,
+  );
 
 async function renameWithRetry(from: string, to: string): Promise<void> {
   for (let attempt = 0; ; attempt++) {
