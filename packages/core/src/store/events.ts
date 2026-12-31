@@ -6,10 +6,10 @@
  *   projects/<id>/checkpoints/<name>.json  how far a reader (the projector) has read
  *
  * Appends are idempotent by key, so a hook that runs twice records once. Readers continue
- * from a checkpoint instead of reading the whole history on every hook. String values pass
+ * from a checkpoint instead of reading the whole history on every hook. Everything passes
  * through the secret filter before they reach the disk.
  */
-import { redactSecrets } from "../memory/secrets";
+import { redactValue } from "../memory/secrets";
 import { assertProjectId, withProject } from "./docs";
 import { utf8Length, type VaultFs } from "./fs";
 
@@ -45,15 +45,6 @@ function monthFile(at: string): string {
   return `${d.toISOString().slice(0, 7)}.jsonl`;
 }
 
-function redact(value: unknown): unknown {
-  if (typeof value === "string") return redactSecrets(value).text;
-  if (Array.isArray(value)) return value.map(redact);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, redact(v)]));
-  }
-  return value;
-}
-
 /** Append an event unless its key was already recorded. */
 export async function appendEvent(
   data: VaultFs,
@@ -62,7 +53,7 @@ export async function appendEvent(
 ): Promise<"added" | "duplicate"> {
   assertProjectId(projectId);
   if (!input.key) throw new Error("event key is required");
-  const event = redact({ ...input, v: EVENT_VERSION }) as CosmosEvent;
+  const event = redactValue({ ...input, v: EVENT_VERSION }) as CosmosEvent;
   const dir = eventsDir(projectId);
   const file = `${dir}/${monthFile(event.at)}`;
 

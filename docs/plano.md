@@ -262,37 +262,38 @@ só dizer _"continua o projeto"_ no Codex, no Antigravity ou no OpenCode com GLM
 ## 10. Revisão de 30/12/2026
 
 Revisão completa do código, dos documentos, do CI e da interface. **Reproduzido** quer dizer que a
-falha aconteceu ao executar o código atual.
+falha aconteceu ao executar o código daquela data. **✅** quer dizer corrigido, com teste.
 
 ### 10.1 Correções
 
 **P0 · bloqueiam o S2 e o M1**
 
-| Id    | Falha                                                                                                                          | Correção                                                           |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| P0-01 | Senha entre aspas dentro de JSON passa pelo filtro. Reproduzido                                                                | Ler o JSON e filtrar cada valor                                    |
-| P0-02 | Campo `{ "DB_PASSWORD": "..." }` vai puro para o log. Reproduzido                                                              | O nome do campo também decide                                      |
-| P0-03 | Passam `npm_`, `glpat-`, `hf_`, `Authorization: Basic`, `--password x`, `senha:`, senha com espaços, token em URL. Reproduzido | Ampliar as regras, com um teste por formato                        |
-| P0-04 | O filtro pode quebrar o JSON e levar 8 s em 100 KB de texto hostil. Reproduzido                                                | Padrões de tempo linear e limite de tamanho                        |
-| P0-05 | O tempo limite do hook não encerra o processo. Reproduzido                                                                     | Encerrar de fato ao fim do prazo                                   |
-| P0-06 | Eventos com prompts são criados com `0644`. Reproduzido no Linux                                                               | `0700` e `0600`                                                    |
-| P0-07 | Link simbólico faz a escrita sair do vault. Reproduzido                                                                        | Resolver o destino e exigir contenção                              |
-| P0-08 | A memória chega ao agente sem marca de origem                                                                                  | Envelope de contexto, antes do `cosmos context`                    |
-| P0-09 | O Windows pode executar um `git.exe` da pasta do projeto. **A confirmar no Windows**                                           | Caminho absoluto do `git`                                          |
-| P0-10 | Não há varredura de segredos no CI nem canal para relatar falhas                                                               | Varredura com versão fixa, `SECURITY.md`, relato privado no GitHub |
+| Id       | Falha                                                                                                                          | Correção                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| P0-01 ✅ | Senha entre aspas dentro de JSON passa pelo filtro. Reproduzido                                                                | Ler o JSON e filtrar cada valor                                    |
+| P0-02 ✅ | Campo `{ "DB_PASSWORD": "..." }` vai puro para o log. Reproduzido                                                              | O nome do campo também decide                                      |
+| P0-03 ✅ | Passam `npm_`, `glpat-`, `hf_`, `Authorization: Basic`, `--password x`, `senha:`, senha com espaços, token em URL. Reproduzido | Ampliar as regras, com um teste por formato                        |
+| P0-04 ✅ | O filtro pode quebrar o JSON e levar 8 s em 100 KB de texto hostil. Reproduzido                                                | Padrões de tempo linear e limite de tamanho                        |
+| P0-05    | O tempo limite do hook não encerra o processo. Reproduzido                                                                     | Encerrar de fato ao fim do prazo                                   |
+| P0-06    | Eventos com prompts são criados com `0644`. Reproduzido no Linux                                                               | `0700` e `0600`                                                    |
+| P0-07    | Link simbólico faz a escrita sair do vault. Reproduzido                                                                        | Resolver o destino e exigir contenção                              |
+| P0-08    | A memória chega ao agente sem marca de origem                                                                                  | Envelope de contexto, antes do `cosmos context`                    |
+| P0-09    | O Windows pode executar um `git.exe` da pasta do projeto. **A confirmar no Windows**                                           | Caminho absoluto do `git`                                          |
+| P0-10    | Não há varredura de segredos no CI nem canal para relatar falhas                                                               | Varredura com versão fixa, `SECURITY.md`, relato privado no GitHub |
 
 **P1 · perda de dados, antes de ligar o CLI à gravação**
 
-| Id    | Falha                                                                | Correção                                                        |
-| ----- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
-| P1-01 | Evento com data futura esconde os seguintes. Reproduzido             | O arquivo do mês nunca anda para trás nem depende só do relógio |
-| P1-02 | Queda no meio da escrita perde também o próximo evento. Reproduzido  | Fechar a linha quebrada antes de acrescentar                    |
-| P1-03 | Um processo lento apaga a trava de outro. Reproduzido                | Trava com dono                                                  |
-| P1-04 | Trava de processo morto perde eventos por até 10 s. Reproduzido      | Conferir se o processo existe                                   |
-| P1-05 | Nota fora de UTF-8 é regravada com caracteres trocados. Reproduzido  | Recusar a escrita e avisar                                      |
-| P1-06 | BOM ou YAML inválido faz um formato novo parecer antigo. Reproduzido | Ler com BOM; YAML inválido vira somente leitura                 |
-| P1-07 | Clone raso muda o "commit raiz". Reproduzido                         | Ignorar esse sinal em clone raso                                |
-| P1-08 | Nomes reservados do Windows são aceitos (`con`, `nul`). Reproduzido  | Recusar em todos os sistemas                                    |
+| Id       | Falha                                                                            | Correção                                                        |
+| -------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| P1-01    | Evento com data futura esconde os seguintes. Reproduzido                         | O arquivo do mês nunca anda para trás nem depende só do relógio |
+| P1-02    | Queda no meio da escrita perde também o próximo evento. Reproduzido              | Fechar a linha quebrada antes de acrescentar                    |
+| P1-03    | Um processo lento apaga a trava de outro. Reproduzido                            | Trava com dono                                                  |
+| P1-04    | Trava de processo morto perde eventos por até 10 s. Reproduzido                  | Conferir se o processo existe                                   |
+| P1-05    | Nota fora de UTF-8 é regravada com caracteres trocados. Reproduzido              | Recusar a escrita e avisar                                      |
+| P1-06    | BOM ou YAML inválido faz um formato novo parecer antigo. Reproduzido             | Ler com BOM; YAML inválido vira somente leitura                 |
+| P1-07    | Clone raso muda o "commit raiz". Reproduzido                                     | Ignorar esse sinal em clone raso                                |
+| P1-08    | Nomes reservados do Windows são aceitos (`con`, `nul`). Reproduzido              | Recusar em todos os sistemas                                    |
+| P1-09 ✅ | No Windows, a trava falha com `EPERM` enquanto a anterior é apagada. Visto no CI | Esperar e tentar de novo até o prazo                            |
 
 **P2 · ajustes**
 

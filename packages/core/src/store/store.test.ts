@@ -83,6 +83,12 @@ describe("events", () => {
     expect(text).toContain("[redacted:github]");
   });
 
+  it("redacts by field name before writing", async () => {
+    const fs = new MemoryVaultFs();
+    await appendEvent(fs, "a", ev("s1:1", undefined, { tool_input: { DB_PASSWORD: "abc-def" } }));
+    expect(fs.files.get("projects/a/events/2026-12.jsonl")).not.toContain("abc-def");
+  });
+
   it("rotates monthly and continues from a checkpoint", async () => {
     const fs = new MemoryVaultFs();
     await appendEvent(fs, "a", ev("1", "2026-11-30T23:00:00Z"));

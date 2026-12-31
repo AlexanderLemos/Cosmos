@@ -4,6 +4,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "description": "COSMOS rules shared by web, desktop and CLI: notes, managed blocks, project memory",
   "exports": {
     ".": "./src/index.ts"

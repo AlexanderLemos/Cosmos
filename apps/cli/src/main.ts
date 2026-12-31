@@ -4,8 +4,7 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { redactSecrets } from "@cosmos/core";
-import { runHook } from "./hook";
+import { captureBody, runHook } from "./hook";
 import { probe } from "./probe";
 
 // Injected by build.mjs from package.json.
@@ -26,9 +25,17 @@ function flag(args: string[], name: string): string | undefined {
   return i === -1 ? undefined : args[i + 1];
 }
 
+/** Filtering this much takes under a second; real payloads are far smaller. */
+const MAX_STDIN_BYTES = 10_000_000;
+
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  let size = 0;
+  for await (const chunk of process.stdin as AsyncIterable<Buffer>) {
+    size += chunk.length;
+    if (size > MAX_STDIN_BYTES) throw new Error(`payload larger than ${MAX_STDIN_BYTES} bytes`);
+    chunks.push(chunk);
+  }
   return Buffer.concat(chunks).toString("utf8");
 }
 
@@ -47,13 +54,7 @@ async function captureHook(args: string[]): Promise<number> {
       if (!harness || !event || !/^[\w-]+$/.test(harness) || !/^[\w-]+$/.test(event)) {
         throw new Error("--harness and --event are required (letters, digits, -, _)");
       }
-      const raw = redactSecrets(await readStdin()).text;
-      let body: string;
-      try {
-        body = JSON.stringify(JSON.parse(raw), null, 2);
-      } catch {
-        body = JSON.stringify({ unparsed: raw }, null, 2);
-      }
+      const body = captureBody(await readStdin());
       const dir = join(out, harness);
       await mkdir(dir, { recursive: true });
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");

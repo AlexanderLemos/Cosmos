@@ -4,6 +4,7 @@
  */
 import { appendFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
+import { redactSecrets, redactValue } from "@cosmos/core";
 
 export const HOOK_TIMEOUT_MS = 2_000;
 
@@ -26,8 +27,19 @@ export async function runHook(
   return 0;
 }
 
+/** Payload as formatted JSON without secrets. It is parsed first, so escapes hide nothing. */
+export function captureBody(raw: string): string {
+  let payload: unknown;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    payload = { unparsed: raw };
+  }
+  return JSON.stringify(redactValue(payload), null, 2);
+}
+
 async function log(file: string, err: unknown): Promise<void> {
   const message = err instanceof Error ? err.message : String(err);
   await mkdir(dirname(file), { recursive: true });
-  await appendFile(file, `${new Date().toISOString()} ${message}\n`);
+  await appendFile(file, `${new Date().toISOString()} ${redactSecrets(message).text}\n`);
 }

@@ -5,7 +5,7 @@ export {
   FORMAT_VERSION,
   type FormatCheck,
 } from "./memory/format";
-export { type Redaction, redactSecrets } from "./memory/secrets";
+export { type Redaction, redactSecrets, redactValue } from "./memory/secrets";
 export { type Note, parseLinks, parseNote, type WikiLink } from "./notes/note";
 export {
   type Candidate,
