@@ -12,6 +12,7 @@ const RETRY_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const code = (err: unknown) => (err as NodeJS.ErrnoException | undefined)?.code;
+const isRetryable = (err: unknown) => RETRY_CODES.has(code(err) ?? "");
 
 export interface NodeVaultFsOptions {
   /** How long to wait for a lock held by someone else. */
@@ -123,10 +124,14 @@ export class NodeVaultFs implements VaultFs {
         await file.close();
         break;
       } catch (err) {
-        if (code(err) !== "EEXIST") throw err;
+        if (code(err) === "EEXIST") {
+          if (await this.removeIfStale(lock)) continue;
+          if (Date.now() >= deadline) throw new LockTimeout(path);
+        } else if (!isRetryable(err) || Date.now() >= deadline) {
+          // Windows answers EPERM while the previous lock is still being deleted: worth waiting.
+          throw err;
+        }
       }
-      if (await this.removeIfStale(lock)) continue;
-      if (Date.now() >= deadline) throw new LockTimeout(path);
       await sleep(wait);
       wait = Math.min(wait * 2, 25);
     }
@@ -152,6 +157,7 @@ export class NodeVaultFs implements VaultFs {
       return true;
     } catch (err) {
       if (code(err) === "ENOENT") return true;
+      if (isRetryable(err)) return false;
       throw err;
     }
   }
@@ -163,7 +169,7 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
       await rename(from, to);
       return;
     } catch (err) {
-      if (!RETRY_CODES.has(code(err) ?? "") || attempt >= 8) throw err;
+      if (!isRetryable(err) || attempt >= 8) throw err;
       await sleep(10 * 2 ** attempt);
     }
   }

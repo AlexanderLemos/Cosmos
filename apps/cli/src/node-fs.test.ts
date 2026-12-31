@@ -2,8 +2,25 @@ import { mkdtemp, readdir, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { appendEvent, LockTimeout, readEvents, withProject, writeDoc } from "@cosmos/core";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NodeVaultFs } from "./node-fs";
+
+// Errors that the next `open` calls throw, to imitate Windows on every system.
+const openErrors = vi.hoisted((): string[] => []);
+vi.mock("node:fs/promises", async (original) => {
+  const real = await original<typeof import("node:fs/promises")>();
+  return {
+    ...real,
+    open: (async (...args: Parameters<typeof real.open>) => {
+      const code = openErrors.shift();
+      if (code) throw Object.assign(new Error(`${code}: open`), { code });
+      return real.open(...args);
+    }) as typeof real.open,
+  };
+});
+afterEach(() => {
+  openErrors.length = 0;
+});
 
 const root = () => mkdtemp(join(tmpdir(), "cosmos-fs-"));
 
@@ -40,6 +57,18 @@ describe("NodeVaultFs", () => {
       ),
     );
     expect(await new NodeVaultFs(dir).read("count")).toBe("20");
+  });
+
+  it("waits when Windows is still deleting the lock", async () => {
+    const fs = new NodeVaultFs(await root());
+    openErrors.push("EPERM", "EACCES", "EBUSY");
+    expect(await fs.withLock("locks/a.lock", async () => "ok")).toBe("ok");
+  });
+
+  it("reports the real error when the lock can never be created", async () => {
+    const fs = new NodeVaultFs(await root(), { lockTimeoutMs: 0 });
+    openErrors.push("EPERM");
+    await expect(fs.withLock("locks/a.lock", async () => "ok")).rejects.toThrow("EPERM");
   });
 
   it("records each event once under concurrent appends", async () => {
