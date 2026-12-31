@@ -268,18 +268,18 @@ falha aconteceu ao executar o código daquela data. **✅** quer dizer corrigido
 
 **P0 · bloqueiam o S2 e o M1**
 
-| Id       | Falha                                                                                                                          | Correção                                                           |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| P0-01 ✅ | Senha entre aspas dentro de JSON passa pelo filtro. Reproduzido                                                                | Ler o JSON e filtrar cada valor                                    |
-| P0-02 ✅ | Campo `{ "DB_PASSWORD": "..." }` vai puro para o log. Reproduzido                                                              | O nome do campo também decide                                      |
-| P0-03 ✅ | Passam `npm_`, `glpat-`, `hf_`, `Authorization: Basic`, `--password x`, `senha:`, senha com espaços, token em URL. Reproduzido | Ampliar as regras, com um teste por formato                        |
-| P0-04 ✅ | O filtro pode quebrar o JSON e levar 8 s em 100 KB de texto hostil. Reproduzido                                                | Padrões de tempo linear e limite de tamanho                        |
-| P0-05 ✅ | O tempo limite do hook não encerra o processo. Reproduzido                                                                     | Encerrar de fato ao fim do prazo                                   |
-| P0-06 ✅ | Eventos com prompts são criados com `0644`. Reproduzido no Linux                                                               | `0700` e `0600`                                                    |
-| P0-07 ✅ | Link simbólico faz a escrita sair do vault. Reproduzido                                                                        | Resolver o destino e exigir contenção                              |
-| P0-08    | A memória chega ao agente sem marca de origem                                                                                  | Envelope de contexto, antes do `cosmos context`                    |
-| P0-09    | O Windows pode executar um `git.exe` da pasta do projeto. **A confirmar no Windows**                                           | Caminho absoluto do `git`                                          |
-| P0-10    | Não há varredura de segredos no CI nem canal para relatar falhas                                                               | Varredura com versão fixa, `SECURITY.md`, relato privado no GitHub |
+| Id       | Falha                                                                                                                          | Correção                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| P0-01 ✅ | Senha entre aspas dentro de JSON passa pelo filtro. Reproduzido                                                                | Ler o JSON e filtrar cada valor                                                         |
+| P0-02 ✅ | Campo `{ "DB_PASSWORD": "..." }` vai puro para o log. Reproduzido                                                              | O nome do campo também decide                                                           |
+| P0-03 ✅ | Passam `npm_`, `glpat-`, `hf_`, `Authorization: Basic`, `--password x`, `senha:`, senha com espaços, token em URL. Reproduzido | Ampliar as regras, com um teste por formato                                             |
+| P0-04 ✅ | O filtro pode quebrar o JSON e levar 8 s em 100 KB de texto hostil. Reproduzido                                                | Padrões de tempo linear e limite de tamanho                                             |
+| P0-05 ✅ | O tempo limite do hook não encerra o processo. Reproduzido                                                                     | Encerrar de fato ao fim do prazo                                                        |
+| P0-06 ✅ | Eventos com prompts são criados com `0644`. Reproduzido no Linux                                                               | `0700` e `0600`                                                                         |
+| P0-07 ✅ | Link simbólico faz a escrita sair do vault. Reproduzido                                                                        | Resolver o destino e exigir contenção                                                   |
+| P0-08 ✅ | A memória chega ao agente sem marca de origem                                                                                  | Envelope de contexto, antes do `cosmos context`                                         |
+| P0-09 ✅ | O Windows pode executar um `git.exe` da pasta do projeto. Confirmado no código da libuv                                        | Caminho absoluto do `git`                                                               |
+| P0-10    | Não há varredura de segredos no CI nem canal para relatar falhas                                                               | Varredura com versão fixa ✅, `SECURITY.md` ✅, relato privado no GitHub (falta ativar) |
 
 **P1 · perda de dados, antes de ligar o CLI à gravação**
 
